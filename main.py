@@ -21,27 +21,28 @@ def dp_capacity(items, W):
     """Max value with capacity W. dp[w] = best value at exact weight <= w.
 
     The slice on the right is built from the old row (a copy), so each
-    item is used at most once. List comprehensions keep the inner loop
-    in C; the per-cell work is one compare and one add.
+    item is used at most once. The inner loop runs entirely in C:
+    map(val.__add__, old) adds the item's value to every old cell and
+    map(max, ...) folds that into the row cell by cell, with no
+    Python-level per-cell compare/add or generator step.
     """
     dp = [0] * (W + 1)
     for wt, val in items:
         old = dp[:W + 1 - wt]
-        dp[wt:] = [a if a >= b else b
-                   for a, b in zip(dp[wt:], (x + val for x in old))]
+        dp[wt:] = list(map(max, dp[wt:], map(val.__add__, old)))
     return dp[W]
 
 
 def dp_value(items, total_v, W):
     """Min weight to reach each exact value; answer is the largest
-    value whose min weight fits. Same slice trick as dp_capacity."""
+    value whose min weight fits. Same slice trick and C-level map
+    inner loop as dp_capacity, with min in place of max."""
     INF = 1 << 62
     dp = [INF] * (total_v + 1)
     dp[0] = 0
     for wt, val in items:
         old = dp[:total_v + 1 - val]
-        dp[val:] = [a if a <= b else b
-                    for a, b in zip(dp[val:], (x + wt for x in old))]
+        dp[val:] = list(map(min, dp[val:], map(wt.__add__, old)))
     for v in range(total_v, -1, -1):
         if dp[v] <= W:
             return v
